@@ -1,8 +1,8 @@
 import pytest
 
 from pydantic import ValidationError
-from src.models import Apartment, Tenant
-
+from src.models import Apartment, Tenant, ApartmentSettlement, Parameters
+from src.manager import Manager
 
 def test_apartment_fields():
     data = Apartment(
@@ -84,3 +84,18 @@ def test_tenant_from_dict():
     with pytest.raises(ValidationError):
         data['rent_pln'] = "1500PLN" # Invalid field
         wrong_tenant = Tenant(**data)
+
+
+def test_apartment_events_report():
+    params = Parameters()
+    manager = Manager(params)
+    
+    manager.load_additional_data()
+    assert isinstance(manager.apartment_events, list)
+
+    with pytest.raises(ValueError, match="Apartment key does not exist"):
+        manager.generate_apartment_events_report("nieistniejacy_klucz")
+
+    valid_key = next(iter(manager.apartments.keys()))
+    report = manager.generate_apartment_events_report(valid_key, only_unsolved=False)
+    assert isinstance(report, list)
